@@ -55,7 +55,8 @@ async def test_attachment_beyond_max_path_is_admitted_restored_and_released(tmp_
     db, authority = _authority(tmp_path, monkeypatch)
     with db:
         digest_dir = len(str(tmp_path)) + len("\\cache\\documents\\native-inputs\\") + 64
-        assert digest_dir < 200, "the digest directory itself must stay creatable"
+        # Plain directory creation stops at MAX_PATH - 12 (248): the digest directory must stay under it.
+        assert digest_dir < 240, "the digest directory itself must stay creatable"
         # The shape the issue reported: <source>_<timestamp>_<session>_<original name>.
         name = "dashboard_20261207_162244_" + "s" * max(16, MAX_PATH + 20 - digest_dir - 31) + ".png"
         assert len(str(get_image_cache_dir() / name)) < MAX_PATH - 10, "staging must stay ordinary"
