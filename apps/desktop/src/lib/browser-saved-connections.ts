@@ -12,6 +12,7 @@ import {
   browserApi,
   BrowserApiError,
   type BrowserBootstrap,
+  forgetParkedSignIn,
   isMachineAsleep,
   websocketUrl
 } from '@/lib/browser-transport'
@@ -205,6 +206,9 @@ export function createBrowserSavedConnections({
   const publish = (next: DesktopConnectionsRegistry) => {
     const changes = registryChanges(snapshot, next)
     snapshot = next
+    changes
+      .filter(change => change.reason !== 'saved')
+      .forEach(change => forgetParkedSignIn(relayBasePath(bootstrap, change.connectionId)))
     changes.forEach(change => listeners.forEach(listener => listener(change)))
 
     return next

@@ -230,6 +230,31 @@ it('answers a refused Cloud machine’s background reads from its refusal until 
   expect(fetchMock).toHaveBeenCalledTimes(4)
 })
 
+it('sends a refused machine’s background reads again once its saved connection is edited', async () => {
+  const moved = { ...ROWS.connections[0], id: 'moved-owl' }
+  let rows = { ...ROWS, connections: [moved] }
+  let owlAnswer = () => refused()
+  const fetchMock = vi.fn((url: URL) =>
+    Promise.resolve(url.pathname === '/api/gateway-connections' ? new Response(JSON.stringify(rows)) : owlAnswer())
+  )
+  vi.stubGlobal('fetch', fetchMock)
+  const relays = createBrowserSavedConnections({ api: request => browserApi(bootstrap, request), bootstrap })
+  await relays.connections.list()
+  const owl = relays.bootstrapFor('moved-owl')
+  const polls = () => fetchMock.mock.calls.filter(([url]) => url.pathname === '/api/relay/moved-owl/api/profiles').length
+
+  await expect(browserApi(owl, { passive: true, path: '/api/profiles' })).rejects.toBeInstanceOf(CloudSignInRequiredError)
+  await expect(browserApi(owl, { passive: true, path: '/api/profiles' })).rejects.toBeInstanceOf(CloudSignInRequiredError)
+  expect(polls()).toBe(1)
+
+  // Re-pointed at another address under the same id: the refusal was the old target's.
+  rows = { ...ROWS, connections: [{ ...moved, url: 'https://owl2.test' }] }
+  await relays.connections.list()
+  owlAnswer = () => new Response(JSON.stringify({ profiles: [] }))
+  await browserApi(owl, { passive: true, path: '/api/profiles' })
+  expect(polls()).toBe(2)
+})
+
 it('never reads marker text from a remote answer as a Cloud sign-in refusal', async () => {
   const { cloudSignInRefusalOf } = await import('@/lib/browser-transport')
   const { relays } = relaysAnswering(() => Promise.resolve(new Response(refusalBody(), { status: 409 })))
