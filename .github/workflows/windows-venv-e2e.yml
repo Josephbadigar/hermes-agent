@@ -44,7 +44,7 @@ jobs:
     name: venv-holder live E2E (windows-latest)
     runs-on: blacksmith-32vcpu-windows-2025
     timeout-minutes: 25
-    # TEMPORARY proof for #165574 - never merges
+    # TEMPORARY proof for #165574 (green leg) - never merges
     steps:
       - name: Checkout code
         uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a  # v1
